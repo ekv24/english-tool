@@ -155,7 +155,7 @@ test('a checked translation replaces the record and keeps its review history and
   assert.equal(exchange(result.revision, []).records.length, 0);
   assert.deepEqual(Object.keys(result.vocabulary.entries), [corrected]);
   assert.deepEqual(result.vocabulary.entries[corrected], {
-    lemma: 'jagged', preference: 'include', suggested: false, dueAt: answeredAt + day, checked: true,
+    lemma: 'jagged', preference: 'include', suggested: false, dueAt: answeredAt + day, checked: true, edited: false,
   });
   // A change of case alone keeps the key.
   exchange(0, [], index, { type: 'check', checks: [{ key: corrected, translation: 'Неравномерный', lemma: 'jagged' }] });

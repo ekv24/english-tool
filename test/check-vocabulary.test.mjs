@@ -92,6 +92,8 @@ fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], JSON.stringify
   // The daily pass shows Codex what was already decided; the full pass does not hold on to it.
   assert.match(calls[1].prompt, /Checked cards, headword — translation:\naccelerate — ускорять\nclaim — утверждение; утверждать\n/);
   assert.doesNotMatch(calls[2].prompt, /Checked cards/);
+  // Translations the check rewrote are not mistaken for the reader's own edits.
+  assert.deepEqual(calls[2].cards.map(card => card.locked), [false, false, false, false]);
   const { vocabulary } = await exchange(url);
   assert.deepEqual([...new Set(Object.values(vocabulary.entries).map(entry => entry.lemma))].sort(), ['accelerate', 'claim']);
 });

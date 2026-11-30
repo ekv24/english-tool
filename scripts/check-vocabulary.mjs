@@ -15,7 +15,9 @@ import { parseArgs } from 'node:util';
 const usage = `Usage: npm run check-vocabulary -- [options]
 
   --all              Check every expression again, not only the new ones.
+  --ignore-edits     Let Codex change translations edited after saving too, when those edits came from an agent.
   --dry-run          Print the corrections without saving them.
+  --save <file>      With --dry-run, also write the proposed checks there, to review and send later.
   --limit <n>        Check at most n expressions.
   --model <name>     The Codex model. Default: $ENGLISH_TOOL_CHECK_MODEL or Codex's own default.
   --server <url>     The reader to talk to. Default: $ENGLISH_TOOL_URL or http://127.0.0.1:4173`;
@@ -27,14 +29,14 @@ const { values: options } = parseArgs({
     limit: { type: 'string', default: '1000' },
     'dry-run': { type: 'boolean', default: false },
     all: { type: 'boolean', default: false },
+    'ignore-edits': { type: 'boolean', default: false },
+    save: { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
 const server = options.server.replace(/\/$/, '');
 // Expressions with the same headword always go to Codex together, so they get the same translation.
-const batchSize = 60;
-// A translation changed some time after saving was edited by the reader, so it stays as it is.
-const editedAfter = 5000;
+const batchSize = 30;
 
 if (options.help) {
   console.log(usage);
@@ -47,7 +49,7 @@ async function exchange(vocabulary) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ since: 0, records: [], vocabulary }),
   });
   if (!response.ok) throw new Error('The reader answered ' + response.status + '.');
-  /** @type {{records:[string, number, unknown][], vocabulary:{entries:Record<string, {lemma:string, checked:boolean}>}}} */
+  /** @type {{records:[string, number, unknown][], vocabulary:{entries:Record<string, {lemma:string, checked:boolean, edited:boolean}>}}} */
   return await response.json();
 }
 
@@ -58,7 +60,7 @@ async function itemsToCheck() {
   const items = [];
   /** @type {Set<string>} */
   const known = new Set();
-  for (const [key, updatedAt, value] of records) {
+  for (const [key, , value] of records) {
     const entry = vocabulary.entries[key];
     if (!value || !entry) continue;
     const expression = /** @type {SavedExpression} */ (value);
@@ -67,7 +69,7 @@ async function itemsToCheck() {
     if (entry.checked && !options.all) continue;
     items.push({
       key, id: 0, text: expression.text, lemma: entry.lemma, translation: expression.translation,
-      sentence: expression.sentence, source: expression.title, locked: updatedAt - expression.savedAt > editedAfter,
+      sentence: expression.sentence, source: expression.title, locked: entry.edited && !options['ignore-edits'],
     });
   }
   const headword = (/** @type {Item} */ item) => item.lemma.toLowerCase();
@@ -119,9 +121,13 @@ For every card in the JSON below return its id with:
   nominative singular masculine), lowercase, without a final full stop, notes or brackets. One translation, or two close synonyms
   separated by a comma when they help. The part of speech must match the headword. Keep the current translation when it is already
   good, and for a card with "locked": true always keep it.
-- A headword that is just as common as a noun and as a verb (or as another part of speech) with a different Russian word gets both,
-  the more frequent use first, separated by "; ": "claim" gives "утверждение; утверждать" whichever use the sentence has. Do not do
-  this for rare uses, and the meaning from the sentence must be among the two.
+- The translation must be the same part of speech as the headword: an adjective gets an adjective ("reluctant" is "неохотный", not
+  "нежелание"), a verb gets an infinitive ("plummet" is "резко падать", not "падение").
+- A single word that learners meet both as a noun and as a verb (or adjective and verb), with different Russian words, gets both,
+  the more frequent use first, separated by "; ", whichever use the sentence has. For example "claim" is "утверждение; утверждать",
+  "approach" is "подход; подходить", "lack" is "нехватка; не хватать", "value" is "ценность; ценить", "shift" is "сдвиг; сдвигать",
+  "matter" is "иметь значение; вопрос, дело". Check every single-word card for this. Skip it when the other use is rare or is an
+  unrelated word spelt the same ("refuse" as "мусор", "counter" as "прилавок", "produce" as "продукция").
 - Cards with the same headword and the same meaning, here or among the checked cards listed below, must get exactly the same lemma
   and translation, character for character, so the learner meets one card. Give a different translation only for a really different
   meaning ("rose" from "prices rose" and "would rise" from "she would rise at dawn").
@@ -144,7 +150,7 @@ async function askCodex(items, known, model) {
       ...['shell_tool', 'unified_exec', 'apps', 'plugins', 'hooks', 'multi_agent'].flatMap(feature => ['--disable', feature]),
       '--color', 'never', '--cd', directory, '--output-schema', join(directory, 'schema.json'),
       '--output-last-message', join(directory, 'answer.json'), ...(model ? ['--model', model] : []),
-      '--config', 'model_reasoning_effort="medium"', '-',
+      '--config', 'model_reasoning_effort="high"', '-',
     ], { stdio: ['pipe', 'ignore', 'pipe'], timeout: 600_000 });
     let errors = '';
     child.stderr.on('data', chunk => { errors = (errors + chunk).slice(-4000); });
@@ -170,6 +176,8 @@ function correction(item, answer) {
 const { items, known } = await itemsToCheck();
 console.log(new Date().toISOString() + ' ' + items.length + ' expressions to check');
 let skipped = 0;
+/** @type {{key:string,lemma:string,translation:string,text:string,sentence:string}[]} */
+const proposed = [];
 for (const batch of batches(items)) {
   const answers = new Map((await askCodex(batch, known, options.model)).map(answer => [answer.id, answer]));
   const checks = [];
@@ -188,6 +196,11 @@ for (const batch of batches(items)) {
     if (change) console.log(item.text + ': ' + change);
   }
   if (!options['dry-run'] && checks.length) await exchange({ type: 'check', checks });
+  for (const check of checks) {
+    const item = /** @type {Item} */ (batch.find(candidate => candidate.key === check.key));
+    proposed.push({ ...check, text: item.text, sentence: item.sentence });
+  }
 }
+if (options.save) await writeFile(options.save, JSON.stringify(proposed, null, 2) + '\n');
 // Skipped expressions stay unchecked and are tried again on the next run.
 if (skipped) console.log(skipped + ' skipped');

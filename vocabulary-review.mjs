@@ -9,6 +9,9 @@ import { expressionKey, isReaderRecord } from './public/reader-records.js';
 /** @typedef {'include'|'exclude'|'auto'} Preference */
 /** @typedef {{id:string,lemma:string,expression:SavedExpression,showContext:boolean,priority:number,spread:number,sourceKey:string}} Card */
 /** @typedef {{id:string,queue:Card[],step:number}} Session */
+/** A translation changed this long after saving was edited by the reader, unless the check wrote it. Milliseconds. */
+const editedAfter = 5000;
+
 /** A saved expression after its translation was checked against its sentence. @typedef {{key:string,translation:string,lemma?:string}} Check */
 /** @typedef {{type:'start', after:string|null} | {type:'answer', id:string, step:number, grade:Grade, answeredAt:number} | {type:'preference', key:string, preference:Preference} | {type:'check', checks:Check[]} | {type:'playlist', day:string} | {type:'heard', day:string, keys:string[]}} ReviewAction */
 
@@ -135,7 +138,7 @@ export function createVocabularyReview(db) {
   const deletePreference = db.prepare('DELETE FROM vocabulary_preferences WHERE id = ?');
   const getSaved = db.prepare('SELECT updated_at, value FROM reader_state WHERE key = ?');
   const putSaved = db.prepare('INSERT OR REPLACE INTO reader_state (key, updated_at, value) VALUES (?, ?, ?)');
-  const getChecks = db.prepare('SELECT key, lemma FROM vocabulary_checks');
+  const getChecks = db.prepare('SELECT key, lemma, checked_at FROM vocabulary_checks');
   const getCheck = db.prepare('SELECT lemma FROM vocabulary_checks WHERE key = ?');
   const saveCheck = db.prepare('INSERT OR REPLACE INTO vocabulary_checks (key, lemma, previous, checked_at) VALUES (?, ?, ?, ?)');
   const deleteCheck = db.prepare('DELETE FROM vocabulary_checks WHERE key = ?');
@@ -198,6 +201,9 @@ export function createVocabularyReview(db) {
     /** @type {Map<string, Card>} */
     const cards = new Map();
     const sourceTerms = new Map();
+    // Translations the reader changed by hand; the check rewrites records too, but at the moment it checks them.
+    /** @type {Set<string>} */
+    const edited = new Set();
     const senses = new Map();
     for (const row of saved.all()) {
       const value = String(row.value);
@@ -211,6 +217,9 @@ export function createVocabularyReview(db) {
         ? cached.term : describeExpression(expression, index, checkedLemma);
       terms.set(key, { value, lemma: checkedLemma, index, term });
       sourceTerms.set(key, term);
+      const updatedAt = Number(row.updated_at);
+      const checkedAt = Number(checks.get(key)?.checked_at ?? NaN);
+      if (updatedAt - expression.savedAt > editedAfter && !(Math.abs(updatedAt - checkedAt) <= editedAfter)) edited.add(key);
       const priority = Math.max(term.priority, generalPhrases.has(term.lemma.toLowerCase()) ? 2 : 0);
       const previous = cards.get(term.id);
       if (!previous || priority > previous.priority) {
@@ -344,6 +353,7 @@ export function createVocabularyReview(db) {
           suggested: (cards.get(term.id)?.priority ?? 0) > 0,
           dueAt: Number(info.get(term.id)?.due_at ?? 0),
           checked: checks.has(key),
+          edited: edited.has(key),
         },
       ])),
     };
