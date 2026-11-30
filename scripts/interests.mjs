@@ -20,7 +20,9 @@ Commands
                                      Log what the reader said, for example in a chat.
   suggest --title <t> --url <u> --kind article|book --why <reason> --score <0..1>
           [--author <a>] [--publisher <p>] [--minutes <n>] [--level easy|right|hard] [--id <slug>]
-                                     Offer a material in the library's "For you" section.
+                                     Keep a suggestion in the reader's database; offer it in the chat.
+  choose <suggestion-id> want|dismissed|open
+                                     Record what the reader answered in the chat.
   imported <suggestion-id> <material-id>
                                      Link a suggestion to the material prepared from it.
   profile [--set <file>|-]           Print the interest profile, or replace it from a file or stdin.
@@ -246,6 +248,14 @@ if (command === 'digest') {
   };
   await exchange([[key, nextTime(state, key), suggestion]]);
   console.log('Suggested ' + id);
+} else if (command === 'choose') {
+  const [id, answer] = rest;
+  if (!id || !['want', 'dismissed', 'open'].includes(answer ?? '')) fail('choose needs a suggestion id and want, dismissed or open.');
+  const state = await exchange();
+  if (!stored(state, 'suggestion:' + id)) fail('No suggestion ' + id + '.');
+  const key = 'choice:' + id;
+  await exchange([[key, nextTime(state, key), answer === 'open' ? null : /** @type {'want'|'dismissed'} */ (answer)]]);
+  console.log('Marked ' + id + ' as ' + answer);
 } else if (command === 'imported') {
   const [id, material] = rest;
   if (!id || !material) fail('imported needs a suggestion id and a material id.');

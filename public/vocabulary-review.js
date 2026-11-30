@@ -18,9 +18,23 @@ function readGrades() {
   return readCache(gradesKey, { id: '', grades: {} });
 }
 
+/** Where the expression stands in the sentence, preferring a whole-word match, so "art" is not found in "start". @param {string} sentence @param {string} text */
+function findExpression(sentence, text) {
+  if (!text) return -1;
+  const lower = sentence.toLowerCase();
+  const needle = text.toLowerCase();
+  const letter = /[\p{L}\p{N}]/u;
+  let first = -1;
+  for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + 1)) {
+    if (first < 0) first = at;
+    if (!letter.test(lower[at - 1] ?? '') && !letter.test(lower[at + needle.length] ?? '')) return at;
+  }
+  return first;
+}
+
 /** Puts the saved expression in the example sentence inside a highlight. @param {HTMLElement} target @param {string} sentence @param {string} text */
-function showExample(target, sentence, text) {
-  const at = text ? sentence.toLowerCase().indexOf(text.toLowerCase()) : -1;
+export function showExample(target, sentence, text) {
+  const at = findExpression(sentence, text);
   if (at < 0) { target.textContent = sentence; return; }
   const mark = document.createElement('mark');
   mark.textContent = sentence.slice(at, at + text.length);

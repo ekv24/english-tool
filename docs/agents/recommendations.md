@@ -46,18 +46,19 @@ npm run interests -- note "<интерес>" --kind interest
    ```
 
    `--author` используется для книг, `--level` (easy, right, hard) — твоя оценка английского. `why` пиши для читателя, по-английски, как подпись в интерфейсе: «You finished X and saved terms about Y».
-6. Коротко перечисли пользователю, что добавил и почему. Предложения появятся в **For you** на главной странице.
+6. Перечисли пользователю в чате, что добавил и почему: название, ссылку, одну строку о причине. Сайт предложения не показывает.
+7. Ответ пользователя запиши: `npm run interests -- choose <suggestion-id> want|dismissed` (`open` снимает ответ).
 
 ## Подготовить выбранное
 
-Отметку **Want to read** видно в дайджесте как `[want]`. Подготовь материал навыком [prepare-english-tool-material](../../.agents/skills/prepare-english-tool-material/SKILL.md), затем свяжи предложение с материалом:
+Ответ «хочу прочитать» виден в дайджесте как `[want]`. Подготовь материал навыком [prepare-english-tool-material](../../.agents/skills/prepare-english-tool-material/SKILL.md), затем свяжи предложение с материалом:
 
 ```sh
 npm run interests -- imported <suggestion-id> <material-id>
 ```
 
-После этого карточка уходит из **For you**, а материал появляется на полке.
+После этого материал появляется на полке.
 
 ## Оценка подбора
 
-Когда наберётся 15–20 предложений, сравни `score` с исходом. Посмотри, сколько предложений получили **Want to read**, были дочитаны и получили **More like this**. Вывод запиши в профиль и в карточку [№06](../../.scratch/reading-recommendations/issues/06-evaluate-recommendations.md) без личных подробностей.
+Когда наберётся 15–20 предложений, сравни `score` с исходом. Посмотри, сколько предложений получили ответ `want`, были дочитаны и получили **More like this**. Вывод запиши в профиль и в карточку [№06](../../.scratch/reading-recommendations/issues/06-evaluate-recommendations.md) без личных подробностей.

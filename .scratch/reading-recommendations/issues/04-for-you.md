@@ -15,3 +15,5 @@ Blocked by: [№03 — API и CLI для агентов](03-agent-api-and-cli.md
 ## Comments
 
 `public/library.js` (`updateSuggestions`). Проверка — тест «suggestions from agents appear in the library».
+
+2026-11-30: раздел **For you** убран с сайта по просьбе читателя. Предложения остаются в базе, агент перечисляет их в чате и записывает ответ командой `choose`. Тест переписан: «suggestions from agents stay in the reader state and out of the library page».

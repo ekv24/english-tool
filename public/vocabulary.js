@@ -1,6 +1,6 @@
 import { expressionKey } from './reader-records.js';
 import { readerSyncStatus, stateRecords, storeState } from './sync.js';
-import { initReview } from './vocabulary-review.js';
+import { initReview, showExample } from './vocabulary-review.js';
 import './listen.js';
 
 /** @typedef {import('./reader-records.js').SavedExpression} SavedExpression */
@@ -49,7 +49,7 @@ function expressionCard(entry, key, remove, edit) {
   if (entry.sentence) {
     const sentence = document.createElement('blockquote');
     sentence.lang = 'en';
-    sentence.textContent = entry.sentence;
+    showExample(sentence, entry.sentence, entry.text);
     answer.append(sentence);
   }
 

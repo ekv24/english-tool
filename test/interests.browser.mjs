@@ -98,15 +98,13 @@ test('reading time counts only while the reader is active', async t => {
   assert.equal(await seconds(), idle);
 });
 
-test('suggestions from agents appear in the library, where the reader keeps or hides them', async t => {
+test('suggestions from agents stay in the reader state and out of the library page', async t => {
   const url = await startReader(t);
   const now = Date.now();
-  const suggestion = (title, score) => ({ title, url: 'https://example.com/' + score, kind: 'article', why: 'Because of ' + title, score, addedAt: now });
   await fetch(url + '/api/reader-state', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ since: 0, records: [
-      ['suggestion:cache-design', now, { ...suggestion('Cache design in practice', 0.9), publisher: 'Example', minutes: 12, level: 'right' }],
-      ['suggestion:queueing', now, suggestion('Queueing for beginners', 0.6)],
+      ['suggestion:cache-design', now, { title: 'Cache design in practice', url: 'https://example.com/cache', kind: 'article', why: 'Because of caches', score: 0.9, addedAt: now }],
     ] }),
   });
   const browser = await chromium.launch();
@@ -116,22 +114,14 @@ test('suggestions from agents appear in the library, where the reader keeps or h
   const syncs = [];
   page.on('request', request => { if (request.url().endsWith('/api/reader-state')) syncs.push(request.postDataJSON()); });
   await page.goto(url);
-  const section = page.getByRole('region', { name: 'For you' });
-  await section.getByRole('heading', { name: 'Cache design in practice' }).waitFor();
-  assert.deepEqual(await section.locator('.suggestion-title').allTextContents(), ['Cache design in practice', 'Queueing for beginners']);
-  assert.match(await section.locator('.suggestion-meta').first().textContent(), /Article · Example · 12 min · Your level/);
-
-  await section.getByRole('button', { name: 'Want to read' }).first().click();
-  await section.getByText('Ask Claude or Codex to add it to your library.').waitFor();
-  await section.getByRole('button', { name: 'Not interested' }).last().click();
-  await section.getByRole('button', { name: 'Undo' }).waitFor();
-  await eventually(async () => (await readerState(url)).get('choice:queueing') === 'dismissed');
-  assert.equal((await readerState(url)).get('choice:cache-design'), 'want');
+  await eventually(async () => syncs.length > 0);
+  assert.equal(await page.getByText('Cache design in practice').count(), 0);
+  assert.equal(await page.getByRole('region', { name: 'For you' }).count(), 0);
+  assert.equal((await readerState(url)).get('suggestion:cache-design')?.title, 'Cache design in practice');
 
   // A new page asks only for what changed since this browser last synced.
   syncs.length = 0;
   await page.reload();
-  await section.getByRole('heading', { name: 'Cache design in practice' }).waitFor();
-  assert.equal(await section.locator('.suggestion').count(), 1);
+  await eventually(async () => syncs.length > 0);
   assert.ok(syncs[0].since > 0 && typeof syncs[0].epoch === 'string', JSON.stringify(syncs[0]));
 });

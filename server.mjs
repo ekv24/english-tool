@@ -225,8 +225,6 @@ const server = createServer(async (req, res) => {
         '<a class="library-words" href="/vocabulary" data-library-words hidden></a></header>' +
         '<section class="library-continue" aria-labelledby="continue-heading" data-continue hidden>' +
         '<h2 class="library-label" id="continue-heading">Continue reading</h2><div class="continue-list" data-continue-list></div></section>' +
-        '<section class="library-suggestions" aria-labelledby="suggestions-heading" data-suggestions hidden>' +
-        '<h2 class="library-label" id="suggestions-heading">For you</h2><div class="suggestion-list" data-suggestion-list></div></section>' +
         (books.length ? '<section class="library-section" aria-labelledby="books-heading"><h2 class="library-label" id="books-heading">Books</h2>' +
           '<div class="shelf">' + books.map((book, index) => libraryBook(book, index < 6)).join('') + '</div></section>' : '') +
         (cards ? '<section class="library-section" aria-labelledby="articles-heading"><h2 class="library-label" id="articles-heading">Articles</h2>' +

@@ -37,7 +37,9 @@ test('read, look up, save and review an expression across devices', async t => {
   assert.equal(await marked(), 1);
   await pushed;
   await phone.goto(url + '/vocabulary');
-  await phone.getByText('stale', { exact: true }).tap();
+  await phone.locator('.vocabulary-expression', { hasText: 'stale' }).tap();
+  // The opened card shows the sentence with the saved expression highlighted.
+  assert.equal(await phone.locator('.vocabulary-answer blockquote mark').first().textContent(), 'stale');
   const add = phone.getByRole('button', { name: 'Add to review' });
   if (await add.isVisible()) await add.tap();
   await phone.getByRole('button', { name: 'Start review' }).tap();

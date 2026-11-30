@@ -217,7 +217,7 @@ test('shares saved expressions and the reading position between independent brow
       href: '/read/effective-harnesses#paragraph-2', title: 'Effective harnesses', savedAt: 1,
     }));
   });
-  await mac.getByText('an older expression', { exact: true }).waitFor({ timeout: 6000 });
+  await mac.locator('.vocabulary-expression', { hasText: 'an older expression' }).waitFor({ timeout: 6000 });
   await legacy.close();
   await phoneVocabulary.close();
   await phone.goto(url + first);

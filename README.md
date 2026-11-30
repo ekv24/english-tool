@@ -45,7 +45,7 @@ npm run interests -- note "Loved the examples" --material cache-freshness --kind
 npm run interests -- suggest --title "…" --url https://… --kind article --why "…" --score 0.7
 ```
 
-Suggestions appear under **For you** in the library, where **Want to read** keeps one and **Not interested** hides it. All of this stays in the reader's database. [docs/agents/recommendations.md](docs/agents/recommendations.md) describes how agents log feedback from a chat and look for new materials (in Russian), and `.agents/skills/` holds the matching skills.
+Agents offer suggestions in the chat and record the answer; the site does not show them. All of this stays in the reader's database. [docs/agents/recommendations.md](docs/agents/recommendations.md) describes how agents log feedback from a chat and look for new materials (in Russian), and `.agents/skills/` holds the matching skills.
 
 ## Read on several devices
 

@@ -99,8 +99,9 @@ test('agents read a digest, log notes and offer suggestions through the reader',
   assert.match(digest.profile, /keep data fresh/);
   assert.match(await interests(url, ['digest']), /### When a cached answer goes stale[\s\S]*interest: More like this · English: Just right/);
 
-  // The reader keeps the suggestion in the library; the agent then imports it and forgets the note.
-  await exchange(url, { since: 0, records: [['choice:designing-data-intensive-applications', Date.now(), 'want']] });
+  // The reader answers in the chat; the agent records it, imports the material and forgets the note.
+  assert.match(await interests(url, ['choose', 'designing-data-intensive-applications', 'want']), /^Marked designing-data-intensive-applications as want/);
+  await assert.rejects(interests(url, ['choose', 'no-such-suggestion', 'want']));
   await interests(url, ['imported', 'designing-data-intensive-applications', 'ddia']);
   await interests(url, ['forget', digest.journal[0].key]);
   digest = JSON.parse(await interests(url, ['digest', '--json']));

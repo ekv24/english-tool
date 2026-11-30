@@ -320,7 +320,7 @@
 }
 .vocabulary-edit button[type="submit"] { background: var(--rust); border-color: var(--rust); color: var(--on-accent); }
 .vocabulary-actions > div > button + button { margin-inline-start: 0; }
-.review-card mark { padding: 0 .12em; border-radius: 3px; background: var(--accent-wash-strong); color: var(--ink); }
+.review-card mark, .vocabulary-answer mark { padding: 0 .12em; border-radius: 3px; background: var(--accent-wash-strong); color: var(--ink); }
 .review-controls kbd {
   margin-inline-start: 8px;
   padding: 1px 5px;
