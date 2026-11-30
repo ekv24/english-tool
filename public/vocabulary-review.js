@@ -41,6 +41,11 @@ export function showExample(target, sentence, text) {
   target.replaceChildren(sentence.slice(0, at), mark, sentence.slice(at + text.length));
 }
 
+/** The dictionary form of each saved quote, by its record key, as the server last reported it. @returns {Record<string, string>} */
+export function savedLemmas() {
+  return Object.fromEntries(Object.entries(snapshot?.entries ?? {}).map(([key, entry]) => [key, entry.lemma]));
+}
+
 /** @template T @param {string} key @param {T} fallback @returns {T} */
 function readCache(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; }

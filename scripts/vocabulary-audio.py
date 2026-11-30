@@ -122,7 +122,7 @@ class English:
         carrier = ''
         # "to record" and "the record" are read differently. The tagger is sometimes wrong, and the
         # checked translation says whether the headword is a verb.
-        if VERB.search(re.split(r'[ ,]', card['translation'])[0]):
+        if VERB.search(re.split(r'[ ,;]', card['translation'])[0]):
             carrier = 'it ' if tag in ('VBZ', 'NNS') and lemma.lower() == text.lower() else 'to '
         elif len(selection) == 1 and tag in ('NN', 'NNS', 'VB', 'VBP', 'VBZ'):
             carrier = 'the '

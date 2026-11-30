@@ -124,3 +124,39 @@ test('continues Vocabulary review in another browser and syncs an offline answer
   await review.getByRole('button', { name: '← Vocabulary' }).click();
   await savedExpression.getByRole('button', { name: 'Add to review' }).waitFor();
 });
+
+test('the list shows one card per dictionary form and translation, with every saved sentence', async t => {
+  const url = await startReader(t);
+  const accelerates = record('accelerates', 'ускорять', 'Automation accelerates research.', article, 1);
+  const accelerated = record('accelerated', 'ускорять', 'Progress accelerated in 2027.', book, 2);
+  const claims = record('Claims', 'утверждение', 'Claims about safety need evidence.', article, 3);
+  const response = await fetch(url + '/api/reader-state', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ since: 0, records: [accelerates, accelerated, claims] }),
+  });
+  assert.equal(response.status, 200);
+  // The daily check gives the capitalised quote its dictionary form.
+  const checked = await fetch(url + '/api/reader-state', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ since: 0, records: [], vocabulary: { type: 'check', checks: [{ key: claims[0], translation: 'утверждение', lemma: 'claim' }] } }),
+  });
+  assert.equal(checked.status, 200);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(8000);
+  await page.goto(url + '/vocabulary');
+  const titles = page.locator('.vocabulary-list .vocabulary-expression');
+  await page.getByText('2 saved expressions').waitFor();
+  assert.deepEqual(await titles.allTextContents(), ['claim', 'accelerate']);
+  const card = page.locator('.vocabulary-list details').filter({ hasText: 'accelerate' });
+  await card.locator('summary').click();
+  assert.deepEqual(await card.locator('blockquote mark').allTextContents(), ['accelerated', 'accelerates']);
+  assert.deepEqual(await card.locator('figcaption a').evaluateAll(links => links.map(link => link.getAttribute('href'))), [book, article]);
+
+  // Removing the card removes every quote behind it, and Undo brings them all back.
+  await card.getByRole('button', { name: 'Remove “accelerate”' }).click();
+  await page.getByText('1 saved expression').waitFor();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByText('2 saved expressions').waitFor();
+});

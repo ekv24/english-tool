@@ -112,8 +112,12 @@
   letter-spacing: -.02em;
 }
 
+.vocabulary-example { margin: 14px 0 0; }
+.vocabulary-example figcaption { margin-top: 4px; padding-left: 14px; font-size: 13px; }
+.vocabulary-example a { color: var(--rust); text-underline-offset: 3px; }
+
 .vocabulary-answer blockquote {
-  margin: 12px 0;
+  margin: 0;
   padding-left: 12px;
   border-left: 2px solid var(--accent);
   font: 400 15px/1.6 var(--serif);
@@ -123,14 +127,13 @@
 .vocabulary-actions {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 4px 15px;
   margin-top: 12px;
   font-size: 13px;
 }
 
-.vocabulary-actions a { color: var(--rust); text-underline-offset: 3px; }
 .vocabulary-actions button {
   min-height: 34px;
   margin: 0 -7px;

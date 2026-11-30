@@ -57,3 +57,41 @@ fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], JSON.stringify
   assert.deepEqual(calls[0].cards.map(card => card.locked), [false, true, false]);
   assert.ok(calls[0].args.includes('read-only') && !JSON.stringify(calls[0].cards).includes('vocabulary:'));
 });
+
+test('a full pass sends every expression again, the same headword together, and a daily pass lists the checked ones', async t => {
+  const url = await startReader(t);
+  const directory = await testData(t);
+  const codex = join(directory, 'codex');
+  // Answers every card with its text as the headword and a fixed translation.
+  await writeFile(codex, `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+const prompt = fs.readFileSync(0, 'utf8');
+const cards = JSON.parse(prompt.slice(prompt.lastIndexOf('\\n\\n') + 2));
+fs.appendFileSync(${JSON.stringify(join(directory, 'calls'))}, JSON.stringify({ prompt, cards }) + '\\n');
+const lemmas = { accelerates: 'accelerate', accelerated: 'accelerate', Claims: 'claim', claimed: 'claim' };
+fs.writeFileSync(args[args.indexOf('--output-last-message') + 1], JSON.stringify({
+  items: cards.map(({ id, text }) => ({ id, lemma: lemmas[text] ?? text, translation: text.startsWith('accel') ? 'ускорять' : 'утверждение; утверждать' })),
+}));
+`);
+  await chmod(codex, 0o755);
+  const now = Date.now();
+  const word = (text, translation) => {
+    const value = { text, translation, sentence: 'They ' + text + ' it.', href: '/read/cache-freshness#p1', title: 'Cache', savedAt: now };
+    return [expressionKey(value), now, value];
+  };
+  await exchange(url, [word('accelerates', 'ускоряет'), word('Claims', 'утверждение'), word('accelerated', 'ускорил')]);
+  const check = (...args) => run(process.execPath, ['scripts/check-vocabulary.mjs', '--server', url, ...args], { env: { ...process.env, ENGLISH_TOOL_CODEX: codex } });
+  await check();
+  await exchange(url, [word('claimed', 'заявил')]);
+  await check();
+  await check('--all');
+  const calls = (await readFile(join(directory, 'calls'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(calls.map(call => call.cards.map(card => card.text)),
+    [['accelerates', 'accelerated', 'Claims'], ['claimed'], ['accelerates', 'accelerated', 'Claims', 'claimed']]);
+  // The daily pass shows Codex what was already decided; the full pass does not hold on to it.
+  assert.match(calls[1].prompt, /Checked cards, headword — translation:\naccelerate — ускорять\nclaim — утверждение; утверждать\n/);
+  assert.doesNotMatch(calls[2].prompt, /Checked cards/);
+  const { vocabulary } = await exchange(url);
+  assert.deepEqual([...new Set(Object.values(vocabulary.entries).map(entry => entry.lemma))].sort(), ['accelerate', 'claim']);
+});

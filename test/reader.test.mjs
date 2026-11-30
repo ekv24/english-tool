@@ -217,7 +217,8 @@ test('shares saved expressions and the reading position between independent brow
       href: '/read/effective-harnesses#paragraph-2', title: 'Effective harnesses', savedAt: 1,
     }));
   });
-  await mac.locator('.vocabulary-expression', { hasText: 'an older expression' }).waitFor({ timeout: 6000 });
+  // The list titles a card with its dictionary form, so look for the saved quote itself.
+  await mac.locator('.vocabulary-list li[data-search*="an older expression"]').waitFor({ state: 'attached', timeout: 6000 });
   await legacy.close();
   await phoneVocabulary.close();
   await phone.goto(url + first);
@@ -228,7 +229,7 @@ test('shares saved expressions and the reading position between independent brow
   const card = mac.locator('details').filter({ has: mac.getByText('harnesses', { exact: true }) });
   await card.getByText('Show answer').click();
   await card.getByText('обвязки агентов', { exact: true }).waitFor();
-  await card.getByRole('button', { name: 'Remove “harnesses”', exact: true }).click();
+  await card.getByRole('button', { name: /^Remove “harness(?:es)?”$/ }).click();
   await phone.getByRole('button', { name: 'Save expression' }).waitFor();
   await phone.getByRole('button', { name: 'Close translation' }).click();
 
