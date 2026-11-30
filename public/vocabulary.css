@@ -52,6 +52,115 @@
 
 .vocabulary [data-word-count]:empty { margin-bottom: 0; }
 
+/* Review stages: one rust ramp, light to dark as an expression moves toward Learned; checked
+   against both page surfaces. Expressions outside review stay neutral. */
+:root {
+  --stage-learned: #62240c;
+  --stage-reinforcing: #963c1a;
+  --stage-learning: #c45f36;
+  --stage-new: #e3916b;
+  --stage-out: #cdc0a6;
+}
+:root[data-theme="dark"] {
+  --stage-learned: #f8b9a0;
+  --stage-reinforcing: #e5825d;
+  --stage-learning: #bd6040;
+  --stage-new: #8c432b;
+  --stage-out: #4d4c47;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --stage-learned: #f8b9a0;
+    --stage-reinforcing: #e5825d;
+    --stage-learning: #bd6040;
+    --stage-new: #8c432b;
+    --stage-out: #4d4c47;
+  }
+}
+[data-stage="learned"] { --stage: var(--stage-learned); }
+[data-stage="reinforcing"] { --stage: var(--stage-reinforcing); }
+[data-stage="learning"] { --stage: var(--stage-learning); }
+[data-stage="new"] { --stage: var(--stage-new); }
+[data-stage="out"] { --stage: var(--stage-out); }
+
+.vocabulary-progress { margin: -8px 0 28px; }
+.vocabulary [data-word-count]:empty + .vocabulary-progress { margin-top: 16px; }
+
+.progress-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.progress-bar span {
+  flex: none;
+  border-radius: 999px;
+  background: var(--stage);
+  transition: width 1s cubic-bezier(.2, .7, .2, 1);
+}
+
+.progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-legend button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.progress-legend button:hover { background: var(--tint); color: var(--ink); }
+.progress-legend button[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); }
+.progress-legend strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress-swatch {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--stage);
+}
+.progress-delta { color: var(--ok); font-size: 12px; }
+.progress-delta:empty { display: none; }
+.progress-about { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
+.vocabulary-term { display: grid; gap: 2px; min-width: 0; }
+.vocabulary-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.vocabulary-stage::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--stage);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar span { transition: none; }
+}
+@media (pointer: coarse) {
+  .progress-legend button { min-height: 40px; }
+}
+
 .vocabulary-empty {
   margin: 24px 0 0;
   padding: 20px 22px;

@@ -46,6 +46,38 @@ export function savedLemmas() {
   return Object.fromEntries(Object.entries(snapshot?.entries ?? {}).map(([key, entry]) => [key, entry.lemma]));
 }
 
+/** @typedef {'learned'|'reinforcing'|'learning'|'new'|'out'} Stage */
+/**
+ * Where a saved expression stands, from the most to the least advanced. The rungs follow the review
+ * intervals of 1, 3, 7, 14, 30, 60 and 120 days: an expression recalled after a week gets two weeks
+ * next, and one recalled after a month gets two months.
+ * @type {{id:Stage, label:string, about:string}[]}
+ */
+export const stages = [
+  { id: 'learned', label: 'Learned', about: 'Recalled after a month or more. A review every two to four months keeps it.' },
+  { id: 'reinforcing', label: 'Reinforcing', about: 'Recalled after a week or more. Reviews every two to four weeks make it stick.' },
+  { id: 'learning', label: 'Learning', about: 'Not memorised yet. Reviews come every few days until it sticks.' },
+  { id: 'new', label: 'New', about: 'Waiting for its first review.' },
+  { id: 'out', label: 'Not in review', about: 'Saved but not reviewed. Open a card and choose Add to review to practise it.' },
+];
+
+/**
+ * The review stage of a saved quote and its next review, as the server last reported them.
+ * Returns null for a quote the server has not seen yet.
+ * @param {string} key @returns {{stage:Stage, dueAt:number}|null}
+ */
+export function reviewStatus(key) {
+  const entry = snapshot?.entries[key];
+  if (!entry) return null;
+  // A snapshot cached before stages were reported knows only that the quote was reviewed.
+  const rung = entry.stage ?? (entry.dueAt ? 0 : null);
+  /** @type {Stage} */
+  const stage = entry.preference === 'exclude' ? 'out'
+    : rung === null ? (entry.preference === 'include' || entry.suggested ? 'new' : 'out')
+    : rung >= 5 ? 'learned' : rung >= 3 ? 'reinforcing' : 'learning';
+  return { stage, dueAt: stage === 'out' ? 0 : entry.dueAt };
+}
+
 /** @template T @param {string} key @param {T} fallback @returns {T} */
 function readCache(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; }

@@ -160,3 +160,49 @@ test('the list shows one card per dictionary form and translation, with every sa
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.getByText('2 saved expressions').waitFor();
 });
+
+test('each card shows its review stage, and the stage bar filters the list', async t => {
+  const url = await startReader(t);
+  const learning = record('accelerate', 'ускорять', 'Automation will accelerate research.', article, 1);
+  const fresh = record('plummet', 'резко падать', 'Prices plummet overnight.', article, 2);
+  const out = record('malicious', 'вредоносный', 'A malicious actor stole the weights.', article, 3);
+  /** @param {object} body */
+  const post = async body => {
+    const response = await fetch(url + '/api/reader-state', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ since: 0, records: [], ...body }),
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).vocabulary;
+  };
+  await post({ records: [learning, fresh, out] });
+  for (const saved of [learning, fresh]) await post({ vocabulary: { type: 'preference', key: saved[0], preference: 'include' } });
+  const started = await post({ vocabulary: { type: 'start', after: null } });
+  const first = started.session.queue[0];
+  await post({ vocabulary: { type: 'answer', id: started.session.id, step: 0, grade: 'remembered', answeredAt: Date.now() } });
+  const learned = first.lemma;
+  const waiting = learned === 'accelerate' ? 'plummet' : 'accelerate';
+
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(8000);
+  await page.goto(url + '/vocabulary');
+  const legend = page.locator('.progress-legend');
+  await legend.getByRole('button', { name: /Learning\s*1/ }).waitFor();
+  await legend.getByRole('button', { name: /New\s*1/ }).waitFor();
+  await legend.getByRole('button', { name: /Not in review\s*1/ }).waitFor();
+  assert.equal(await page.locator('.progress-bar').getAttribute('aria-label'), 'Learning 1, New 1, Not in review 1');
+  const stageOf = /** @param {string} lemma */ lemma =>
+    page.locator('.vocabulary-list li').filter({ hasText: lemma }).locator('.vocabulary-stage').textContent();
+  assert.equal(await stageOf(learned), 'Learning · next review tomorrow');
+  assert.equal(await stageOf(waiting), 'New');
+  assert.equal(await stageOf('malicious'), 'Not in review');
+
+  // A stage in the legend shows only its cards and says what it means.
+  await legend.getByRole('button', { name: /Learning/ }).click();
+  await page.getByText('1 of 3 saved expressions').waitFor();
+  assert.deepEqual(await page.locator('.vocabulary-list li:not([hidden]) .vocabulary-expression').allTextContents(), [learned]);
+  await page.getByText('Not memorised yet.', { exact: false }).waitFor();
+  await legend.getByRole('button', { name: /Learning/ }).click();
+  await page.getByText('3 saved expressions', { exact: true }).waitFor();
+});

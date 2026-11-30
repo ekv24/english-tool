@@ -352,6 +352,8 @@ export function createVocabularyReview(db) {
           lemma: term.lemma, preference: manual.get(term.id) ?? 'auto',
           suggested: (cards.get(term.id)?.priority ?? 0) > 0,
           dueAt: Number(info.get(term.id)?.due_at ?? 0),
+          // The rung on the interval ladder, or null before the first review.
+          stage: info.get(term.id) ? Number(info.get(term.id)?.stage) : null,
           checked: checks.has(key),
           edited: edited.has(key),
         },
