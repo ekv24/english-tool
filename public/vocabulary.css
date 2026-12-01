@@ -110,7 +110,7 @@
 
 .progress-legend button {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-height: 32px;
   margin: 0 -6px;
@@ -128,7 +128,7 @@
 .progress-legend button[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); }
 .progress-legend strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .progress-swatch {
-  align-self: center;
+  flex: none;
   width: 10px;
   height: 10px;
   border-radius: 3px;
@@ -152,6 +152,24 @@
   height: 7px;
   border-radius: 50%;
   background: var(--stage);
+}
+
+/* A phone gets a two-column table: the stages in order down the columns, figures aligned right. */
+@media (max-width: 560px) {
+  .progress-legend {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0 18px;
+  }
+  .progress-legend button {
+    display: flex;
+    width: calc(100% + 12px);
+  }
+  .progress-name { flex: 1; min-width: 0; text-align: left; }
+  .progress-legend strong { order: 1; }
+  .progress-when { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

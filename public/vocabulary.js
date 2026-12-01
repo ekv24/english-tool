@@ -197,6 +197,7 @@ function progressPanel(onFilter) {
     const name = document.createElement('span');
     name.textContent = stage.label;
     const value = document.createElement('strong');
+    name.className = 'progress-name';
     const delta = document.createElement('span');
     delta.className = 'progress-delta';
     button.append(swatch, name, value, delta);
@@ -251,7 +252,12 @@ function progressPanel(onFilter) {
       item.hidden = !count && stage.id !== 'learned' && stage.id !== selected;
       tween(value, from[stage.id] ?? 0, count);
       const change = count - (base[stage.id] ?? count);
-      delta.textContent = tracked.has(stage.id) && change ? (change > 0 ? '+' : '−') + Math.abs(change) + ' today' : '';
+      // A narrow screen keeps the sign and number and drops the word.
+      const when = document.createElement('span');
+      when.className = 'progress-when';
+      when.textContent = ' today';
+      if (tracked.has(stage.id) && change) delta.replaceChildren((change > 0 ? '+' : '−') + Math.abs(change), when);
+      else delta.replaceChildren();
     }
     bar.setAttribute('aria-label', parts.filter(({ stage }) => counts[stage.id])
       .map(({ stage }) => stage.label + ' ' + counts[stage.id]).join(', '));
